@@ -11,7 +11,7 @@ repository:
 uv tool install --from git+https://github.com/kiharalab/Emap2lig emap2lig
 ```
 
-Or from PyPI (when published):
+Or from PyPI:
 
 ```bash
 pip install emap2lig
@@ -26,10 +26,10 @@ emap2lig --help
 fragment-detect --help
 ```
 
-Update to the latest release:
+If you installed with `uv tool install emap2lig` from PyPI, update with:
 
 ```bash
-uv tool install --from git+https://github.com/kiharalab/Emap2lig emap2lig --reinstall
+uv tool upgrade emap2lig
 ```
 
 This path does **not** include the Web GUI (see Option B or C).
@@ -65,6 +65,9 @@ uv run --group web emap2lig-gui
 See [Web GUI](web-gui.md) for ports, headless mode, and frontend development.
 
 ## Option C: PyPI with Web GUI
+
+The `web` extra installs the GUI dependencies. PyPI distributions include the
+prebuilt Web UI, so you can launch the GUI after installation.
 
 ```bash
 pip install "emap2lig[web]"

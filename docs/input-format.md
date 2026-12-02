@@ -24,8 +24,10 @@ their upload interfaces.
 
 CLI flag: `--ligand-list`
 
-A YAML **list** of ligand entries. Each item is one of: **CCD**, **SMILES**, or
-**BRANCHED**.
+The CLI and Web GUI read the same YAML ligand list. Each item is a **CCD**,
+**SMILES**, or **BRANCHED** ligand. CCD entries use the component code as their
+name. SMILES and BRANCHED entries share a sequence of names (`LIG1`, `LIG2`,
+and so on) in input order.
 
 ### CCD ligands
 
@@ -54,8 +56,8 @@ RDKit builds 3D coordinates from the SMILES string.
       - [1, "C1", 2, "O4"]
 ```
 
-- `residues`: `"index. three-letter-code"`
-- `bonds`: `[res1_idx, atom1, res2_idx, atom2]`
+- `residues` lists entries in `"index. CCD-code"` format with unique residue IDs.
+- `bonds` lists `[res1_idx, atom1, res2_idx, atom2]` entries. Each endpoint refers to a residue ID in the list and has a nonempty atom name.
 
 ### Example files
 
@@ -101,7 +103,9 @@ After Find, restrict which blobs each ligand uses:
   blob_id: [4, 5, 6]
 ```
 
-`blob_id` accepts a single integer or a list. Alias: `blobs`.
+`blob_id` accepts a single integer or a list and has the alias `blobs`. Omit
+it to consider all detected blobs for that ligand. An empty list assigns the
+ligand to zero blobs. The Web GUI preserves these assignments when importing YAML.
 
 ## Map normalization
 

@@ -11,7 +11,6 @@ and troubleshooting.
 
 ```
 src/emap2lig/web/
-├── cli.py                # Typer launcher (`emap2lig-gui`)
 ├── app.py                # FastAPI app factory
 ├── routers/
 │   ├── detect.py         # POST /api/detect (Stage 1)
@@ -36,14 +35,18 @@ package `emap2lig-webui` at the version pinned in `.webui-version`.
 |--------|----------|-------------|
 | `POST` | `/api/detect` | Submit detection job (Stage 1) |
 | `POST` | `/api/model` | Submit modeling for all blobs (Stage 2) |
-| `POST` | `/api/model-blob` | Submit modeling for a single blob |
+| `POST` | `/api/model-blob` | Submit incremental modeling for specified blobs |
+| `POST` | `/api/ligands/parse` | Parse ligand-list text using the CLI format |
 | `GET` | `/api/jobs` | List in-memory jobs |
 | `GET` | `/api/jobs/{id}` | Poll job status (stages, queue_position) |
 | `POST` | `/api/jobs/{id}/cancel` | Cancel a queued or running job |
+| `GET` | `/api/jobs/{id}/segmentation-maps` | List available segmentation masks for a completed detection job |
+| `GET` | `/api/jobs/{id}/results` | Get modeled conformers with CIF and optional mask URLs |
+| `GET` | `/api/load-results` | Load results and map URLs from an existing output directory |
 | `GET` | `/api/files/...` | Serve output files to Mol* viewer |
 | `GET` | `/api/download/status` | Model download status |
-| `POST` | `/api/download/model` | Trigger model download |
-| `GET` | `/api/gpu` | GPU availability |
+| `POST` | `/api/download-model` | Trigger model download |
+| `GET` | `/api/gpus` | GPU availability |
 
 ## Job Model
 
@@ -72,7 +75,7 @@ active jobs but results on disk remain accessible via the Visualization tab.
 
 ```bash
 # Backend dev (hot reload)
-uv run --group web fastapi dev emap2lig.web.app:app
+uv run --group web fastapi dev --entrypoint emap2lig.web.app:app --port 40427
 
 # Fetch frontend/dist/ from npm (required in a checkout)
 uv run python scripts/sync_frontend.py
@@ -85,7 +88,7 @@ uv run python scripts/sync_frontend.py --local
 
 | Issue | Solution |
 |-------|----------|
-| Port already in use | `cli.py` auto-frees the port; or use `--port` |
+| Port already in use | Use `--port` to select a free port |
 | Frontend not loading | Ensure `frontend/dist/` exists; run `uv run python scripts/sync_frontend.py` |
 | Model download fails | Check internet; weights stored in `~/.emap2lig/models/` |
 | Job stuck at queued | Another job is using the GPU; cancel it or wait |

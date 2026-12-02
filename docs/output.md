@@ -6,6 +6,7 @@ Default layout under `--output-dir`:
 output_dir/
 ├── preprocess/
 │   ├── unified.mrc
+│   ├── ligand_list_{JOB_ID}.yaml   # Web modeling jobs
 │   └── ligands/
 │       └── {LIGAND}.npz
 ├── find_maps/
@@ -28,6 +29,8 @@ output_dir/
     └── best/
         └── blob_N_blob_N_{LIG}_M.cif
 ```
+
+Web modeling saves the normalized ligand list in `preprocess/ligand_list_{JOB_ID}.yaml`.
 
 ## Results CSV
 

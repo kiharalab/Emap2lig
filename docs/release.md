@@ -9,18 +9,18 @@ run the **Publish** workflow from GitHub Actions.
    `uv lock`.
 2. Update `CHANGELOG.md`.
 3. If the release should ship a newer web UI, publish `emap2lig-webui` to npm
-   first, then run `scripts/sync_frontend.py <version>` and commit
+   first, then run `uv run python scripts/sync_frontend.py <version>` and commit
    `.webui-version` (see [Web GUI](web-gui.md#frontend-bundle)).
 4. Commit and push `main`.
 5. Create and push the matching annotated tag:
 
    ```bash
-   git tag -a v0.7.1 -m "v0.7.1"
-   git push origin v0.7.1
+   git tag -a vX.Y.Z -m "vX.Y.Z"
+   git push origin vX.Y.Z
    ```
 
 6. In GitHub Actions, run **Publish** and set **tag** to that tag
-   (`v0.7.1`). The workflow checks out the tag, fetches
+   (`vX.Y.Z`). The workflow checks out the tag, fetches
    `emap2lig-webui@<.webui-version>` from npm, builds the sdist and wheel,
    creates or updates the GitHub Release, and uploads to PyPI.
 

@@ -32,39 +32,11 @@ Official Emap2lig inference pipeline for finding ligand density blobs and buildi
 >
 > **No GPU?** Use the free [KiharaLab web server](https://em.kiharalab.org/algorithm/Emap2lig-Find) instead.
 
-## Latest Updates
+## Latest release
 
-- **2026-10-28: Release v0.6.0**
-  - Leaner install: Hydra, loguru, Lightning and cuequivariance were removed.
-    Inference now runs a plain PyTorch loop with bit-identical outputs and starts
-    a few seconds faster.
-  - New package-level Python API (`from emap2lig import InferenceConfig,
-    detect_ligand_objects, run_structure_modeling`); stages raise exceptions and
-    the CLI exits with code 1 on failure. `emap2lig.main` and `load_config` are
-    gone (see the [API docs](docs/api.md)).
-  - Web GUI moves to React 19 and Mol* 5.13; the tutorial works again from a
-    repository checkout.
-- **2026-10-28: Release v0.5.0**
-  - Python 3.13 and 3.14 are now supported (3.12–3.14).
-  - `--emdb-id` now sets the map threshold from the EMDB-recommended contour level.
-  - Model weights and the CCD cache share one storage root (`~/.emap2lig`, override
-    with `EMAP2LIG_HOME`); the Web GUI cache-directory setting now applies to model
-    loading.
-  - Fewer dependencies: numba, fairscale, scikit-image and jaxtyping were removed.
-
-- **2026-06-19: PyPI Release (v0.4.1)**
-  - Published on [PyPI](https://pypi.org/project/emap2lig/): `pip install emap2lig` or
-    `pip install "emap2lig[web]"` for the Web GUI (`emap2lig-gui`).
-  - Web GUI moved into the package at `src/emap2lig/web/`; pre-built frontend ships
-    in the wheel.
-
-- **2026-06-17: macOS MPS Acceleration Support**
-  - Added local inference support for macOS with Apple MPS acceleration.
-
-- **2026-05-22: uv Tool Installation**
-  - Emap2lig can also be installed globally via `uv tool install emap2lig` or from GitHub.
-  - Added [Agent Skill](skills/emap2lig/) following the agentskills.io
-    specification for AI-agent-guided usage.
+**v0.8.0** bundles the updated Web GUI, shares ligand-list parsing between the
+CLI and Web GUI, and improves incremental modeling and result inspection.
+See the [changelog](CHANGELOG.md) for release history.
 
 ## Usage
 
@@ -95,7 +67,9 @@ Details: [docs/web-server.md](docs/web-server.md)
 Emap2lig selects the accelerator by platform: Linux uses CUDA, macOS uses MPS.
 Other platforms and CPU-only inference are not supported locally.
 
-Model weights **download automatically** from [HuggingFace](https://huggingface.co/KiharaLab/Emap2lig) on first run — no manual download step.
+Model weights and Chemical Component Dictionary (CCD) data download on first run
+and are cached in `~/.emap2lig`. Set `EMAP2LIG_HOME` to change the cache location.
+See [model weights](docs/models.md).
 
 #### GPU memory guide
 
@@ -167,7 +141,10 @@ Install from GitHub instead:
 uv tool install --from git+https://github.com/kiharalab/Emap2lig emap2lig
 ```
 
-Full flags and examples: [docs/cli.md](docs/cli.md) · Install options: [docs/installation.md](docs/installation.md)
+`--emdb-id` uses the recommended EMDB contour level. The CLI and Web GUI share a
+ligand-list format for CCD, SMILES, and branched ligands, with optional blob
+assignments. See the [CLI guide](docs/cli.md), [input formats](docs/input-format.md),
+and [installation options](docs/installation.md).
 
 #### Web GUI
 
@@ -182,17 +159,28 @@ emap2lig-gui
 
 # Clone + uv
 git clone https://github.com/kiharalab/Emap2lig.git
-cd Emap2lig && uv sync --group web
+cd Emap2lig
+uv sync --group web
+uv run python scripts/sync_frontend.py
 uv run --group web emap2lig-gui
 ```
 
-Open `http://localhost:40427`. Guide: [docs/web-gui.md](docs/web-gui.md)
+Open `http://localhost:40427`. Find and Build show stage-by-stage progress and
+support cancelling queued or running jobs. Use Build to inspect and download
+selected conformers, or Visualization to reopen an existing output directory
+and model individual blobs there. See the [Web GUI guide](docs/web-gui.md).
 
 <img
   src="https://github.com/kiharalab/Emap2lig/raw/main/assets/emap2lig-build.png"
   alt="Emap2lig Web GUI: Emap2lig-Build tab with ligand assignment, results table, and Mol* viewer"
   width="800"
 />
+
+#### Python API
+
+Import `InferenceConfig`, `detect_ligand_objects`, and `run_structure_modeling`
+from `emap2lig` to run Find and Build from Python. Both stages accept a progress
+callback and raise exceptions on failure. See the [API guide](docs/api.md).
 
 #### Agent Skill
 
