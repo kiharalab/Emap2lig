@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.8.0](https://github.com/kiharalab/Emap2lig/compare/v0.7.1...v0.8.0) (2026-12-02)
+
+### Changes
+
+* Bundle `emap2lig-webui@0.8.0` with the Python package.
+* Share ligand parsing between the CLI and Web GUI. Preserve `blob_id` and its `blobs` alias, and keep the ligand YAML for each Web modeling job.
+* Use a shared response format for live and historical results, including available segmentation masks and typed job status.
+* Update Python and Web backend dependencies.
+
+### Bug Fixes
+
+* Preserve the configured parallel multiplicity in incremental modeling and use the loaded directory in Visualization.
+* Support historical output paths with `&` or `#`, and allow downloads for conformers with a CIF and no predicted mask.
+* Preserve scene visibility when changing conformer selections. Show a small progress bar for slower 3D loads.
+* Show terminal job status after cancellation and keep remaining bonds attached to their original residues when editing a branched ligand.
+
 ## [0.7.1](https://github.com/kiharalab/Emap2lig/compare/v0.7.0...v0.7.1) (2026-10-31)
 
 
