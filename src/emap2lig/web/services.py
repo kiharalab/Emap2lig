@@ -16,6 +16,7 @@ from ..errors import JobCancelledError
 from ..layout import OutputLayout
 from ..progress import ProgressCallback, ProgressEvent
 from ..utils.storage import get_home, get_model_dir, set_home
+from .result_responses import job_file_url
 from .results_scan import resolve_blobs_dir, scan_blobs, scan_results
 from .schemas import (
     JobResponse,
@@ -101,9 +102,7 @@ def job_to_response(job: Job, queue_position: int | None = None) -> JobResponse:
         num_blobs=job.num_blobs,
         detect_job_id=job.detect_job_id,
         unified_map_url=(
-            f"/api/files/{job.id}/{job.unified_map_path}"
-            if job.unified_map_path
-            else None
+            job_file_url(job.id, job.unified_map_path) if job.unified_map_path else None
         ),
         queue_position=queue_position,
         cancel_requested=job.cancel_event.is_set(),
@@ -135,47 +134,6 @@ JOBS_ROOT = Path("jobs_output")
 def _ensure_jobs_root() -> Path:
     JOBS_ROOT.mkdir(parents=True, exist_ok=True)
     return JOBS_ROOT
-
-
-def write_ligand_yaml(specs: list[LigandSpec], output_dir: Path, job_id: str) -> Path:
-    """Write frontend ligand specs as a CLI-compatible YAML file."""
-    from emap2lig.data.ligand_list import write_ligand_list
-    from emap2lig.data.types import LigandRecord
-
-    preprocess_dir = OutputLayout(output_dir).preprocess
-    preprocess_dir.mkdir(parents=True, exist_ok=True)
-
-    records: list[LigandRecord] = []
-    for spec in specs:
-        blobs = sorted({int(b) for b in spec.blob_id}) if spec.blob_id else None
-        if spec.type == "CCD":
-            name = (spec.name or "").strip().upper()
-            if name:
-                records.append(LigandRecord(type="CCD", name=name, blobs=blobs))
-        elif spec.type == "SMILES":
-            smiles = (spec.smiles or "").strip()
-            if smiles:
-                records.append(
-                    LigandRecord(type="SMILES", name="", blobs=blobs, smiles=smiles)
-                )
-        else:
-            residues = {
-                int(rid): str(code).strip().upper()
-                for rid, code in (spec.residues or {}).items()
-                if str(code).strip()
-            }
-            if residues:
-                records.append(
-                    LigandRecord(
-                        type="BRANCHED",
-                        name="",
-                        blobs=blobs,
-                        residues=residues,
-                        bonds=spec.bonds,
-                    )
-                )
-
-    return write_ligand_list(records, preprocess_dir / f"ligand_list_{job_id}.yaml")
 
 
 # ---------------------------------------------------------------------------
@@ -269,18 +227,11 @@ async def run_modeling(
     job.status = "running"
     if job.started_at is None:
         job.started_at = datetime.now(UTC)
-    job.progress = (
-        "Preparing incremental ligand YAML..."
-        if blob_ids is not None
-        else "Preparing ligand YAML..."
-    )
+    job.progress = "Preparing ligand list..."
     try:
         validate_gpu_selection(job.gpu)
         resolve_blobs_dir(job.output_dir)
-        ligand_yaml_path = write_ligand_yaml(ligand_specs, job.output_dir, job.id)
-        results_dir = await asyncio.to_thread(
-            _model_sync, job, ligand_yaml_path, blob_ids
-        )
+        results_dir = await asyncio.to_thread(_model_sync, job, ligand_specs, blob_ids)
 
         job.results = scan_results(results_dir)
         _finish(
@@ -300,14 +251,18 @@ async def run_modeling(
 
 
 def _model_sync(
-    job: Job, ligand_list_path: Path, blob_ids: list[int] | None = None
+    job: Job, ligand_specs: list[LigandSpec], blob_ids: list[int] | None = None
 ) -> Path:
-    from emap2lig.data.ligand_list import parse_ligand_list
+    from emap2lig.data.ligand_list import write_ligand_list
     from emap2lig.pipeline import run_structure_modeling
 
+    from .ligands import normalize_ligand_specs
+
     cfg = _job_config(job)
-    job.progress = "Parsing ligand YAML..."
-    ligand_records = parse_ligand_list(ligand_list_path)
+    ligand_records = normalize_ligand_specs(ligand_specs)
+    preprocess_dir = OutputLayout(job.output_dir).preprocess
+    preprocess_dir.mkdir(parents=True, exist_ok=True)
+    write_ligand_list(ligand_records, preprocess_dir / f"ligand_list_{job.id}.yaml")
     job.progress = "Running structure modeling..."
     return run_structure_modeling(
         job.output_dir,

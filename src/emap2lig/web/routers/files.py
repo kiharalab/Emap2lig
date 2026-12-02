@@ -15,7 +15,9 @@ from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
 from ...layout import OutputLayout
+from ..result_responses import blob_responses, result_responses, server_file_url
 from ..results_scan import scan_blobs, scan_results
+from ..schemas import LoadResultsResponse
 from ..services import JOBS_ROOT
 from ..state import get_job
 
@@ -286,7 +288,7 @@ async def serve_file(request: Request, job_id: str, file_path: str):
     )
 
 
-@router.get("/load-results")
+@router.get("/load-results", response_model=LoadResultsResponse)
 async def load_results_from_dir(
     path: str = Query(..., description="Absolute path to an output directory"),
 ):
@@ -302,50 +304,17 @@ async def load_results_from_dir(
         raise HTTPException(400, f"Not a directory: {target}")
 
     layout = OutputLayout(target)
-    blobs_dir = layout.find_blobs
-    blob_infos = scan_blobs(blobs_dir) if blobs_dir.is_dir() else []
-    blobs = [
-        {
-            "id": b.id,
-            "num_voxels": b.num_voxels,
-            "mask_url": f"/api/serve-path?path={target / b.mask_path}",
-            "density_url": f"/api/serve-path?path={target / b.density_path}",
-        }
-        for b in blob_infos
-    ]
 
-    # Scan outputs
-    outputs_dir = layout.build_struct
-    blob_results = scan_results(outputs_dir) if outputs_dir.is_dir() else []
-    results = [
-        {
-            "blob_id": br.blob_id,
-            "conformers": [
-                {
-                    "name": c.name,
-                    "score": c.score,
-                    "cif_url": f"/api/serve-path?path={target / c.cif_path}",
-                    "mask_url": f"/api/serve-path?path={target / c.mask_path}"
-                    if c.mask_path
-                    else None,
-                }
-                for c in br.conformers
-            ],
-        }
-        for br in blob_results
-    ]
+    def file_url(relative_path: str) -> str:
+        return server_file_url(target / relative_path)
 
-    # Unified map
-    unified_map = layout.unified_map
-    unified_map_url = (
-        f"/api/serve-path?path={unified_map}" if unified_map.exists() else None
+    return LoadResultsResponse(
+        blobs=blob_responses(scan_blobs(layout.find_blobs), file_url),
+        results=result_responses(scan_results(layout.build_struct), file_url),
+        unified_map_path=server_file_url(layout.unified_map)
+        if layout.unified_map.is_file()
+        else None,
     )
-
-    return {
-        "blobs": blobs,
-        "results": results,
-        "unified_map_path": unified_map_url,
-    }
 
 
 # ---------------------------------------------------------------------------
@@ -366,7 +335,7 @@ def _resolve_api_url(url: str) -> Path | None:
       - /api/serve-path?path=<abs_path>
       - /api/files/<job_id>/<relative_path>
     """
-    from urllib.parse import parse_qs, urlparse
+    from urllib.parse import parse_qs, unquote, urlparse
 
     parsed = urlparse(url)
 
@@ -383,8 +352,8 @@ def _resolve_api_url(url: str) -> Path | None:
         # /api/files/<job_id>/<relative>
         parts = parsed.path.split("/", 4)  # ['', 'api', 'files', job_id, relative]
         if len(parts) >= 5:
-            job_id = parts[3]
-            relative = parts[4]
+            job_id = unquote(parts[3])
+            relative = unquote(parts[4])
             job = get_job(job_id)
             if job:
                 try:

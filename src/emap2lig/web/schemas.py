@@ -5,7 +5,9 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+
+from .state import JobStatus, JobType, StageStatus
 
 
 # ---------------------------------------------------------------------------
@@ -18,7 +20,7 @@ class LigandSpec(BaseModel):
     name: str | None = None
     smiles: str | None = None
     residues: dict[int, str] | None = None
-    bonds: list[list[int | str]] | None = None
+    bonds: list[tuple[int, str, int, str]] | None = None
     blob_id: list[int] | None = None
 
 
@@ -35,6 +37,8 @@ class BlobInfoResponse(BaseModel):
 
 
 class ConformerResponse(BaseModel):
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
     name: str
     score: float
     cif_url: str
@@ -42,13 +46,17 @@ class ConformerResponse(BaseModel):
 
 
 class BlobResultResponse(BaseModel):
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
     blob_id: int
     conformers: list[ConformerResponse] = Field(default_factory=list)
 
 
 class StageProgressResponse(BaseModel):
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
     stage: str
-    status: str
+    status: StageStatus
     current: int
     total: int | None = None
     failed: int = 0
@@ -58,9 +66,11 @@ class StageProgressResponse(BaseModel):
 
 
 class JobResponse(BaseModel):
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
     id: str
-    type: str
-    status: str
+    type: JobType
+    status: JobStatus
     created_at: datetime
     progress: str
     stages: list[StageProgressResponse] = Field(default_factory=list)
@@ -76,9 +86,11 @@ class JobResponse(BaseModel):
 
 
 class JobSummaryResponse(BaseModel):
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
     id: str
-    type: str
-    status: str
+    type: JobType
+    status: JobStatus
     created_at: datetime
     output_dir: str | None = None
     detect_job_id: str | None = None
@@ -95,6 +107,18 @@ class BlobListResponse(BaseModel):
 
 class ResultsResponse(BaseModel):
     results: list[BlobResultResponse]
+
+
+class LoadResultsResponse(BlobListResponse, ResultsResponse):
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
+    unified_map_path: str | None = None
+
+
+class SegmentationMapResponse(BaseModel):
+    label: str
+    filename: str
+    url: str
 
 
 # ---------------------------------------------------------------------------

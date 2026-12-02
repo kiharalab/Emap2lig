@@ -68,7 +68,10 @@ def main(
     from ..utils.runtime import seed_everything
 
     seed_everything(seed)
-    ligand_records = parse_ligand_list(ligand_list)
+    try:
+        ligand_records = parse_ligand_list(ligand_list)
+    except (TypeError, ValueError) as exc:
+        raise typer.BadParameter(str(exc), param_hint="--ligand-list") from exc
     on_progress = make_tqdm_callback()
     run_stage(
         detect_ligand_objects,

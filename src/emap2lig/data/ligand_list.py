@@ -29,14 +29,26 @@ _STRING_PREFIXES = ("CCD", "SMILES")
 
 def parse_ligand_list(path: Path | str) -> list[LigandRecord]:
     """Parse a ligand list file; unrecognized entries are skipped with a warning."""
-    content = Path(path).read_text().strip()
+    return parse_ligand_text(Path(path).read_text(), source=str(path))
+
+
+def parse_ligand_text(
+    content: str, *, source: str = "ligand list"
+) -> list[LigandRecord]:
+    """Read a ligand list from text using the same rules as the CLI."""
+    content = content.strip()
     try:
         data = yaml.safe_load(content)
     except yaml.YAMLError:
-        logger.info(f"YAML parsing failed, trying plain text format for {path}")
-        return _parse_plain_text(content, path)
+        logger.info(f"YAML parsing failed, trying plain text format for {source}")
+        return _parse_plain_text(content, source)
 
     items = data if isinstance(data, list) else ([] if data is None else [data])
+    return normalize_ligand_entries(items)
+
+
+def normalize_ligand_entries(items: list[object]) -> list[LigandRecord]:
+    """Normalize YAML-shaped entries and assign stable names in input order."""
     names = (f"LIG{i}" for i in itertools.count(1))
     records = []
     for item in items:
@@ -73,6 +85,7 @@ def _parse_plain_text(content: str, path: Path | str) -> list[LigandRecord]:
 def _parse_entry(item: object, names: Iterator[str]) -> LigandRecord | None:
     if isinstance(item, str):
         key, sep, value = item.partition(":")
+        key = key.strip().upper()
         if not sep or key not in _STRING_PREFIXES:
             return None
         item = {key: value.strip()}
@@ -80,36 +93,73 @@ def _parse_entry(item: object, names: Iterator[str]) -> LigandRecord | None:
         return None
 
     blobs = item.get("blob_id", item.get("blobs"))
-    if blobs is not None and not isinstance(blobs, list):
-        blobs = [blobs]
+    if blobs is not None:
+        values = blobs if isinstance(blobs, list) else [blobs]
+        blobs = list(dict.fromkeys(int(blob) for blob in values))
 
     if "BRANCHED" in item:
         branched = item["BRANCHED"]
-        residues = dict(enumerate(_residue_names(branched.get("residues", [])), 1))
+        if not isinstance(branched, dict):
+            return None
+        residues, ids = _normalize_residues(branched.get("residues") or [])
+        if not residues:
+            return None
+        bonds = []
+        for left, atom1, right, atom2 in branched.get("bonds") or []:
+            if int(left) not in ids or int(right) not in ids:
+                raise ValueError(f"Bond refers to an unknown residue: {left}, {right}")
+            if not all(
+                isinstance(atom, str) and atom.strip() for atom in (atom1, atom2)
+            ):
+                raise ValueError("Bond atom names must be nonempty")
+            bonds.append(
+                (ids[int(left)], atom1.strip(), ids[int(right)], atom2.strip())
+            )
         return LigandRecord(
             type="BRANCHED",
             name=next(names),
             blobs=blobs,
             residues=residues,
-            bonds=branched.get("bonds", []),
+            bonds=bonds,
         )
     if "CCD" in item:
-        return LigandRecord(type="CCD", name=item["CCD"], blobs=blobs)
+        name = str(item["CCD"] or "").strip().upper()
+        return LigandRecord(type="CCD", name=name, blobs=blobs) if name else None
     if "SMILES" in item:
-        return LigandRecord(
-            type="SMILES", name=next(names), blobs=blobs, smiles=item["SMILES"]
-        )
+        smiles = str(item["SMILES"] or "").strip()
+        if smiles:
+            return LigandRecord(
+                type="SMILES", name=next(names), blobs=blobs, smiles=smiles
+            )
     return None
 
 
-def _residue_names(entries: list[str]) -> list[str]:
-    """``["1. NAG", "2. MAN"]`` → ``["NAG", "MAN"]`` (malformed entries dropped)."""
-    names = []
-    for entry in entries:
-        parts = entry.strip().split(".")
-        if len(parts) >= 2:
-            names.append(parts[1].strip())
-    return names
+def _normalize_residues(
+    entries: list[str] | dict[int, str],
+) -> tuple[dict[int, str], dict[int, int]]:
+    """Map input residue IDs to the contiguous indices used by the pipeline."""
+    if isinstance(entries, dict):
+        pairs = entries.items()
+    elif isinstance(entries, list):
+        rows = (entry.partition(".") for entry in entries if isinstance(entry, str))
+        pairs = ((key, code) for key, sep, code in rows if sep)
+    else:
+        raise ValueError("BRANCHED residues must be a list or mapping")
+    residues: dict[int, str] = {}
+    ids: dict[int, int] = {}
+    for key, code in pairs:
+        key = int(key)
+        if not isinstance(code, str):
+            raise ValueError(f"Invalid CCD code for residue {key}")
+        code = code.strip().upper()
+        if not code:
+            continue
+        if key in ids:
+            raise ValueError(f"Duplicate residue ID: {key}")
+        index = len(residues) + 1
+        ids[key] = index
+        residues[index] = code
+    return residues, ids
 
 
 def _record_to_entry(record: LigandRecord) -> dict:
@@ -123,6 +173,6 @@ def _record_to_entry(record: LigandRecord) -> dict:
         if record.bonds:
             branched["bonds"] = [list(bond) for bond in record.bonds]
         entry = {"BRANCHED": branched}
-    if record.blobs:
+    if record.blobs is not None:
         entry["blob_id"] = list(record.blobs)
     return entry

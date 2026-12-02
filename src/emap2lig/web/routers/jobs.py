@@ -8,15 +8,14 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request
 
 from ...layout import OutputLayout
-from ..results_scan import scan_blobs, scan_results
+from ..result_responses import blob_responses, job_file_url, result_responses
+from ..results_scan import scan_blobs, scan_results, scan_segmentation_masks
 from ..schemas import (
-    BlobInfoResponse,
     BlobListResponse,
-    BlobResultResponse,
-    ConformerResponse,
     JobResponse,
     JobSummaryResponse,
     ResultsResponse,
+    SegmentationMapResponse,
 )
 from ..services import job_to_response, job_to_summary
 from ..state import Job, _jobs, get_job, list_jobs
@@ -66,16 +65,27 @@ async def get_job_blobs(job_id: str):
     if job.blobs is None:
         raise HTTPException(400, "No blobs available (detection may not be complete)")
     return BlobListResponse(
-        blobs=[
-            BlobInfoResponse(
-                id=b.id,
-                num_voxels=b.num_voxels,
-                mask_url=f"/api/files/{job_id}/{b.mask_path}",
-                density_url=f"/api/files/{job_id}/{b.density_path}",
-            )
-            for b in job.blobs
-        ]
+        blobs=blob_responses(job.blobs, lambda path: job_file_url(job_id, path))
     )
+
+
+@router.get(
+    "/jobs/{job_id}/segmentation-maps", response_model=list[SegmentationMapResponse]
+)
+def get_job_segmentation_maps(job_id: str):
+    job = get_job(job_id)
+    if job is None:
+        raise HTTPException(404, f"Job {job_id} not found")
+    if job.type != "detect" or job.status != "completed":
+        raise HTTPException(400, "Detection job is not completed")
+    return [
+        SegmentationMapResponse(
+            label=label, filename=path.name, url=job_file_url(job_id, path.as_posix())
+        )
+        for label, path in scan_segmentation_masks(
+            OutputLayout(job.output_dir).find_maps
+        )
+    ]
 
 
 @router.get("/jobs/{job_id}/results", response_model=ResultsResponse)
@@ -86,25 +96,7 @@ async def get_job_results(job_id: str):
     if job.results is None:
         raise HTTPException(400, "No results available (modeling may not be complete)")
     return ResultsResponse(
-        results=[
-            BlobResultResponse(
-                blob_id=br.blob_id,
-                conformers=[
-                    ConformerResponse(
-                        name=c.name,
-                        score=c.score,
-                        cif_url=f"/api/files/{job_id}/{c.cif_path}",
-                        mask_url=(
-                            f"/api/files/{job_id}/{c.mask_path}"
-                            if c.mask_path
-                            else None
-                        ),
-                    )
-                    for c in br.conformers
-                ],
-            )
-            for br in job.results
-        ]
+        results=result_responses(job.results, lambda path: job_file_url(job_id, path))
     )
 
 

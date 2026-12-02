@@ -45,7 +45,7 @@ pip install "emap2lig[web]"
 emap2lig-gui
 
 # Backend dev
-uv run --group web fastapi dev emap2lig.web.app:app
+uv run --group web fastapi dev --entrypoint emap2lig.web.app:app --port 40427
 
 # Fetch frontend/dist/ from npm (pinned version in .webui-version)
 uv run python scripts/sync_frontend.py

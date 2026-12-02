@@ -7,12 +7,37 @@ pipeline so both live jobs and "load existing results" flows can reuse it.
 from __future__ import annotations
 
 import csv
+import re
 from pathlib import Path
 
 import numpy as np
 
 from ..layout import OutputLayout, blob_id_of
 from .state import BlobInfo, BlobResult, ConformerResult
+
+
+_MASK_NAME = re.compile(r"(.+)_mask\.(?:mrc|map)(?:\.gz)?", re.IGNORECASE)
+_LABEL_ORDER = {
+    label: index
+    for index, label in enumerate(
+        ("backbone", "sidechain", "sugar", "phosphate", "base", "ligand")
+    )
+}
+
+
+def scan_segmentation_masks(maps_dir: Path) -> list[tuple[str, Path]]:
+    """Return display labels and job-relative paths for available masks."""
+    if not maps_dir.is_dir():
+        return []
+    masks = []
+    for path in maps_dir.iterdir():
+        match = _MASK_NAME.fullmatch(path.name)
+        if match and path.is_file():
+            masks.append((match[1].lower(), path.relative_to(maps_dir.parent)))
+    return sorted(
+        masks,
+        key=lambda pair: (_LABEL_ORDER.get(pair[0], len(_LABEL_ORDER)), pair[1].name),
+    )
 
 
 def resolve_blobs_dir(output_dir: Path) -> Path:
@@ -82,7 +107,11 @@ def scan_results(results_dir: Path) -> list[BlobResult]:
                 reader = csv.DictReader(f)
                 for row in reader:
                     name = row.get("conformer_name")
-                    if not name:
+                    if (
+                        not name
+                        or Path(name).name != name
+                        or not (blob_dir / f"{name}.cif").is_file()
+                    ):
                         continue
                     try:
                         score = float(row["consistency_iou"])
@@ -91,7 +120,7 @@ def scan_results(results_dir: Path) -> list[BlobResult]:
 
                     cif_rel = f"{base_dir_name}/{blob_dir.name}/{name}.cif"
                     mask_rel = f"{base_dir_name}/{blob_dir.name}/{name}_pred_mask.mrc"
-                    mask_exists = (blob_dir / f"{name}_pred_mask.mrc").exists()
+                    mask_exists = (blob_dir / f"{name}_pred_mask.mrc").is_file()
 
                     conformers.append(
                         ConformerResult(
