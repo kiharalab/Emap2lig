@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.9.0](https://github.com/kiharalab/Emap2lig/compare/v0.8.0...v0.9.0) (2026-12-22)
+
+### Features
+
+* **membrane:** add 3-class membrane ligand classifier (`background`, `membrane_lipid_like`, `membrane_compound_of_interest`) on top of frozen Emap2lig-Find, using head-only weights (`emap2lig-membrane-v0.0.1.safetensors`) hosted on Hugging Face under the Academic and Non-Profit Research License.
+* **cli:** add `emap2lig-membrane` command to classify detected Find blobs (reusing existing Find outputs or running Find automatically from an input map).
+* **api:** export `classify_membrane_blobs` and `MembraneBlobResult` from `emap2lig`, and write `membrane/membrane_blobs.csv` and `membrane/membrane_score.mrc`.
+* **docs:** add membrane ligand classifier guide (`docs/membrane-classifier.md`) and update README, CLI, API, output, and model weight documentation.
+
 ## [0.8.0](https://github.com/kiharalab/Emap2lig/compare/v0.7.1...v0.8.0) (2026-12-02)
 
 ### Changes

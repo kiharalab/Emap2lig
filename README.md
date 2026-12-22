@@ -34,8 +34,10 @@ Official Emap2lig inference pipeline for finding ligand density blobs and buildi
 
 ## Latest release
 
-**v0.8.0** bundles the updated Web GUI, shares ligand-list parsing between the
-CLI and Web GUI, and improves incremental modeling and result inspection.
+**v0.9.0** adds the 3-class **Membrane Ligand Classifier** (`emap2lig-membrane`
+CLI and `classify_membrane_blobs` Python API) for separating lipid-like membrane
+ligands, compounds of interest, and background density on top of frozen
+Emap2lig-Find.
 See the [changelog](CHANGELOG.md) for release history.
 
 ## Usage
@@ -176,6 +178,24 @@ and model individual blobs there. See the [Web GUI guide](docs/web-gui.md).
   width="800"
 />
 
+#### Membrane Ligand Classifier
+
+For membrane protein cryo-EM maps, classify detected Find blobs into
+`background`, `membrane_lipid_like` (lipids, sterols, detergents), or
+`membrane_compound_of_interest` (drugs, cofactors) using a lightweight U-Net
+head on top of the frozen Find backbone:
+
+```bash
+# Classify blobs in an existing Find output directory
+emap2lig-membrane --output-dir outputs_30556
+
+# Or run Find + membrane classification directly from a map
+emap2lig-membrane --input-map map.mrc --output-dir outputs_map --emdb-id 30556
+```
+
+Results are saved to `membrane/membrane_blobs.csv` and `membrane/membrane_score.mrc`.
+See the [Membrane ligand classifier guide](docs/membrane-classifier.md).
+
 #### Python API
 
 Import `InferenceConfig`, `detect_ligand_objects`, and `run_structure_modeling`
@@ -204,13 +224,14 @@ Then ask your agent: *"Run the Emap2lig pipeline on EMD-30556"*. Guide: [docs/ag
 | Output structure | [docs/output.md](docs/output.md) |
 | Programmatic API | [docs/api.md](docs/api.md) |
 | Fragment detection | [docs/fragment-detection.md](docs/fragment-detection.md) |
+| Membrane ligand classifier | [docs/membrane-classifier.md](docs/membrane-classifier.md) |
 | Model weights | [docs/models.md](docs/models.md) |
 | Release process | [docs/release.md](docs/release.md) |
 
 ## License
 
 - The **source code** in this repository is released under the [GNU General Public License v3.0](LICENSE).
-- The **trained model weights** are distributed under a separate license and are **free for academic and non-commercial research use only**.
+- The **trained model weights** (including Find, Build, fragment detection, and the membrane ligand classifier) are distributed under a separate license and are **free for academic and non-commercial research use only**.
 
 Commercial use of the model weights is not permitted without permission.
 For commercial licensing inquiries, please contact the authors.
