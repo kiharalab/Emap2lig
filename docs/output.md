@@ -20,6 +20,9 @@ output_dir/
 ├── find_blobs/
 │   ├── blob_N.npz
 │   └── mask_N.mrc
+├── membrane/                        # When running emap2lig-membrane
+│   ├── membrane_blobs.csv
+│   └── membrane_score.mrc
 └── build_struct/
     ├── blob_N/
     │   ├── blob_N_{LIG}_M.cif

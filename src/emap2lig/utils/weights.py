@@ -12,9 +12,10 @@ logger = logging.getLogger(__name__)
 WEIGHTS_REPO_ID = "KiharaLab/Emap2lig"
 DETECTION_WEIGHTS = "emap2lig-find-v0.0.1.safetensors"
 FRAGMENT_WEIGHTS = "emap2lig-frag.safetensors"
+MEMBRANE_WEIGHTS = "emap2lig-membrane-v0.0.1.safetensors"
 STRUCTURE_WEIGHTS = "emap2lig-build-v0.0.1.safetensors"
 
-# Weights required by the main pipeline (fragment weights are fetched on demand).
+# Weights required by the main pipeline (fragment and membrane weights are fetched on demand).
 MODEL_FILES: dict[str, str] = {
     "detection_model": DETECTION_WEIGHTS,
     "structure_model": STRUCTURE_WEIGHTS,

@@ -23,6 +23,7 @@ build_dir = run_structure_modeling("output/", ligand_records, cfg)
 | `parse_ligand_list(path)` / `write_ligand_list(records, path)` | Utility | `list[LigandRecord]` / path |
 | `run_structure_modeling(output_dir, ligand_records, cfg, blob_ids=None, on_progress=None)` | Build | `build_struct/` directory |
 | `run_fragment_detection(input_map, output_dir, cfg, emdb_id=None)` | Fragments | output directory |
+| `classify_membrane_blobs(output_dir, cfg, input_map=None, emdb_id=None, batch_size=None, on_progress=None)` | Membrane | `list[MembraneBlobResult]` |
 | `OutputLayout(root)` | Utility | paths of every output file |
 
 `InferenceConfig` fields and defaults:

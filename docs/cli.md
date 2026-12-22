@@ -78,6 +78,17 @@ uv run fragment-detect --input-map <MAP> [OPTIONS]
 
 Details: [Fragment detection](fragment-detection.md).
 
+## Membrane ligand classifier
+
+Classify detected Find blobs into `background`, `membrane_lipid_like`, or
+`membrane_compound_of_interest`:
+
+```bash
+uv run emap2lig-membrane --output-dir <OUTPUT_DIR> [--input-map <MAP>] [OPTIONS]
+```
+
+Details: [Membrane ligand classifier](membrane-classifier.md).
+
 ## Output layout
 
 See [Output structure](output.md).

@@ -33,6 +33,8 @@ _EXPORTS = {
     "detect_ligand_objects": "emap2lig.pipeline",
     "run_structure_modeling": "emap2lig.pipeline",
     "run_fragment_detection": "emap2lig.pipeline",
+    "classify_membrane_blobs": "emap2lig.pipeline",
+    "MembraneBlobResult": "emap2lig.pipeline",
     "rank_conformers": "emap2lig.pipeline",
 }
 

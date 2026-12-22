@@ -6,6 +6,7 @@
     ├── preprocess/unified.mrc, ligands/<NAME>.npz
     ├── find_maps/<label>.mrc, <label>_mask.mrc
     ├── find_blobs/blob_<i>.npz, mask_<i>.mrc
+    ├── membrane/membrane_blobs.csv, membrane_score.mrc
     └── build_struct/blob_<i>/..., best/
 """
 
@@ -59,6 +60,18 @@ class OutputLayout:
             allowed = set(blob_ids)
             paths = [p for p in paths if blob_id_of(p) in allowed]
         return paths
+
+    @property
+    def membrane(self) -> Path:
+        return self.root / "membrane"
+
+    @property
+    def membrane_table(self) -> Path:
+        return self.membrane / "membrane_blobs.csv"
+
+    @property
+    def membrane_score_map(self) -> Path:
+        return self.membrane / "membrane_score.mrc"
 
     @property
     def build_struct(self) -> Path:

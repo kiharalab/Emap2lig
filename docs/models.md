@@ -11,6 +11,7 @@ both, for example `EMAP2LIG_HOME=/data/emap2lig` stores weights in
 |----------|---------|---------|
 | Detection model | `emap2lig-find-v0.0.1.safetensors` | `MUNetRegSeg` (map segmentation) |
 | Fragment model | `emap2lig-frag.safetensors` | `FragmentRegSeg` |
+| Membrane classifier head | `emap2lig-membrane-v0.0.1.safetensors` | `MembraneClassifier` (head weights; reuses frozen Find backbone) |
 | Structure model | `emap2lig-build-v0.0.1.safetensors` | `Emap2lig` (diffusion modeling) |
 | CCD dictionary | `ccd/ccd_dict_250523.pkl` | Reference conformers |
 | License | `LICENSE.md` | Academic and Non-Profit Research License (see [WEIGHT_LICENSE.md](../WEIGHT_LICENSE.md)) |

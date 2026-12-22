@@ -4,6 +4,7 @@ from ..config import DETECTION_SPATIAL_SIZE
 from ..utils.weights import (
     DETECTION_WEIGHTS,
     FRAGMENT_WEIGHTS,
+    MEMBRANE_WEIGHTS,
     STRUCTURE_WEIGHTS,
     WEIGHTS_REPO_ID,
 )
@@ -17,7 +18,7 @@ from .model import (
     PairformerArgs,
 )
 from .modules.diffusion import DiffusionModuleArgs
-from .seg import FragmentRegSeg, MUNetRegSeg
+from .seg import FragmentRegSeg, MUNetRegSeg, MembraneClassifier
 
 
 def _seg_kwargs() -> dict:
@@ -47,6 +48,29 @@ def build_detection_model() -> MUNetRegSeg:
 def build_fragment_detection_model() -> FragmentRegSeg:
     """Fragment segmentation model with pretrained weights."""
     return FragmentRegSeg(**_seg_kwargs(), filename=FRAGMENT_WEIGHTS)
+
+
+def build_membrane_classifier_model(
+    find: MUNetRegSeg | None = None,
+) -> MembraneClassifier:
+    """Membrane-ligand 3-class blob classifier with pretrained head weights."""
+    if find is None:
+        find = build_detection_model()
+    return MembraneClassifier(
+        find=find,
+        channels=32,
+        n_res_blocks=1,
+        attention_levels=(2,),
+        channel_multipliers=(1, 2, 4),
+        n_heads=4,
+        tf_layers=1,
+        kernel_size=5,
+        num_groups=32,
+        use_find_features=True,
+        load_pretrained=True,
+        repo_id=WEIGHTS_REPO_ID,
+        filename=MEMBRANE_WEIGHTS,
+    )
 
 
 def build_structure_model(num_sampling_steps: int = 100) -> Emap2lig:
